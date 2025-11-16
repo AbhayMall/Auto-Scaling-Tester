@@ -1,0 +1,86 @@
+﻿@{
+    ViewData["Title"] = "Auto Scaling Policy Tester";
+}
+
+<div class="container mt-5">
+    <div class="jumbotron text-center bg-light p-5 rounded">
+        <h1 class="display-4">Auto Scaling Policy Tester</h1>
+        <p class="lead">Simulate and visualize how your auto-scaling rules will behave under different load conditions</p>
+        <hr class="my-4">
+
+        <div class="row mt-4">
+            <div class="col-md-6 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h3><i class="fas fa-sliders-h text-primary"></i> Configure Rules</h3>
+                        <p>Set your CPU thresholds, instance limits, and test scenarios</p>
+                        <a asp-controller="ScalingRules" asp-action="Create" class="btn btn-primary btn-lg mt-3">
+                            <i class="fas fa-plus-circle"></i> Create New Rule
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h3><i class="fas fa-history text-success"></i> View History</h3>
+                        <p>Review previous test runs and compare results</p>
+                        <a asp-controller="ScalingRules" asp-action="History" class="btn btn-success btn-lg mt-3">
+                            <i class="fas fa-chart-line"></i> View Test History
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h4><i class="fas fa-lightbulb"></i> How It Works</h4>
+                </div>
+                <div class="card-body">
+                    <ol>
+                        <li>Define your scaling rules</li>
+                        <li>Select a test scenario</li>
+                        <li>Run the simulation</li>
+                        <li>Analyze the results</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h4><i class="fas fa-tachometer-alt"></i> Test Types</h4>
+                </div>
+                <div class="card-body">
+                    <ul>
+                        <li><strong>Spike Load:</strong> Sudden traffic bursts</li>
+                        <li><strong>Gradual Load:</strong> Slow increases</li>
+                        <li><strong>Fluctuating:</strong> Random patterns</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4><i class="fas fa-chart-pie"></i> Key Metrics</h4>
+                </div>
+                <div class="card-body">
+                    <ul>
+                        <li>CPU Utilization</li>
+                        <li>Instance Count</li>
+                        <li>Scaling Latency</li>
+                        <li>Cooldown Effects</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

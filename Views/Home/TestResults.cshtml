@@ -1,0 +1,228 @@
+﻿@model Auto_Scaling_Policy_Tester.Models.ScalingRule
+
+@{
+    ViewData["Title"] = "Test Results Visualization";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-chart-bar"></i> @ViewData["Title"]
+            <small class="text-muted">Rule #@Model.Id</small>
+        </h2>
+        <a asp-controller="ScalingRules" asp-action="Details" asp-route-id="@Model.Id"
+           class="btn btn-outline-secondary">
+            <i class="fas fa-table"></i> View Table Data
+        </a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <ul class="nav nav-tabs card-header-tabs">
+                <li class="nav-item">
+                    <a class="nav-link active" id="chart-tab" data-toggle="tab" href="#chart-view">
+                        <i class="fas fa-chart-line"></i> Interactive Chart
+                    </a>
+                </li>
+                
+            </ul>
+        </div>
+        <div class="card-body">
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="chart-view">
+                    <div class="chart-container" style="position: relative; height:60vh; width:100%">
+                        <canvas id="resultsChart"></canvas>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="stats-view">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5><i class="fas fa-microchip"></i> CPU Statistics</h5>
+                            <table class="table table-sm">
+                                <tr>
+                                    <th>Maximum CPU</th>
+                                    <td>@Model.LoadTestResults.Max(r => r.CpuUsage)%</td>
+                                </tr>
+                                <tr>
+                                    <th>Average CPU</th>
+                                    <td>@Model.LoadTestResults.Average(r => r.CpuUsage).ToString("0")%</td>
+                                </tr>
+                                <tr>
+                                    <th>Threshold Breaches</th>
+                                    <td>@Model.LoadTestResults.Count(r => r.CpuUsage > Model.CpuThreshold)</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h5><i class="fas fa-server"></i> Instance Statistics</h5>
+                            <table class="table table-sm">
+                                <tr>
+                                    <th>Maximum Instances</th>
+                                    <td>@Model.LoadTestResults.Max(r => r.InstancesRunning)</td>
+                                </tr>
+                                <tr>
+                                    <th>Scale-Out Events</th>
+                                    <td>@Model.LoadTestResults.Count(r => r.ActionTaken.Contains("Scale Out"))</td>
+                                </tr>
+                                <tr>
+                                    <th>Scale-In Events</th>
+                                    <td>@Model.LoadTestResults.Count(r => r.ActionTaken.Contains("Scale In"))</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-info-circle"></i> Rule Configuration</h4>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <p><strong>CPU Threshold:</strong> @Model.CpuThreshold%</p>
+                    <p><strong>Instance Range:</strong> @Model.MinInstances - @Model.MaxInstances</p>
+                </div>
+                <div class="col-md-4">
+                    <p><strong>Test Type:</strong> @Model.TestType</p>
+                    <p><strong>Created:</strong> @Model.CreatedAt.ToString("g")</p>
+                </div>
+                <div class="col-md-4">
+                    <p><strong>Scale-Out Cooldown:</strong> @Model.ScaleOutCooldown min</p>
+                    <p><strong>Scale-In Cooldown:</strong> @Model.ScaleInCooldown min</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Prepare data
+            const timestamps = @Html.Raw(Json.Serialize(Model.LoadTestResults.OrderBy(r => r.Timestamp).Select(r => r.Timestamp.ToString("HH:mm:ss"))));
+            const cpuData = @Html.Raw(Json.Serialize(Model.LoadTestResults.Select(r => r.CpuUsage)));
+            const instancesData = @Html.Raw(Json.Serialize(Model.LoadTestResults.Select(r => r.InstancesRunning)));
+            const actions = @Html.Raw(Json.Serialize(Model.LoadTestResults.Select(r => r.ActionTaken)));
+            const threshold = @Model.CpuThreshold;
+
+            // Create chart
+            const ctx = document.getElementById('resultsChart').getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timestamps,
+                    datasets: [
+                        {
+                            label: 'CPU Usage (%)',
+                            data: cpuData,
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Instances Running',
+                            data: instancesData,
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            yAxisID: 'y1'
+                        },
+                        {
+                            label: 'CPU Threshold',
+                            data: Array(timestamps.length).fill(threshold),
+                            borderColor: 'rgba(255, 159, 64, 1)',
+                            borderWidth: 1,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            yAxisID: 'y'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.datasetIndex === 0 || context.datasetIndex === 2) {
+                                        label += context.parsed.y + '%';
+                                    } else {
+                                        label += context.parsed.y;
+                                    }
+                                    return label;
+                                },
+                                afterLabel: function(context) {
+                                    return actions[context.dataIndex] || '';
+                                }
+                            }
+                        },
+                        annotation: {
+                            annotations: {
+                                thresholdLine: {
+                                    type: 'line',
+                                    yMin: threshold,
+                                    yMax: threshold,
+                                    borderColor: 'rgba(255, 159, 64, 0.7)',
+                                    borderWidth: 2,
+                                    label: {
+                                        content: 'Threshold: ' + threshold + '%',
+                                        enabled: true,
+                                        position: 'right'
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'CPU Usage (%)'
+                            },
+                            min: 0,
+                            max: 100
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Instances'
+                            },
+                            min: @Model.MinInstances - 1,
+                            max: @Model.MaxInstances + 1,
+                            grid: {
+                                drawOnChartArea: false
+                            },
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+}
